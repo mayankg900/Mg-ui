@@ -193,6 +193,18 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
         val immersive = prefs.getBoolean("immersive_mode", false)
         val savedSwipe = prefs.getString("swipe_down_action", SwipeDownAction.SPOTLIGHT.id)
         val swipeAction = SwipeDownAction.entries.firstOrNull { it.id == savedSwipe } ?: SwipeDownAction.SPOTLIGHT
+        val cachedWeather = WeatherSnapshot.fromJsonString(prefs.getString("weather_cache_json", null))
+        val initialWeather = if (cachedWeather != null && cachedWeather.locationName.equals(weatherName, ignoreCase = true)) {
+            cachedWeather.copy(isLoading = false)
+        } else {
+            WeatherSnapshot(
+                locationName = weatherName,
+                region = weatherRegion,
+                latitude = weatherLat,
+                longitude = weatherLon,
+                isLoading = true,
+            )
+        }
         return AuraUiState(
             themeId = themeId,
             perfMode = perfMode,
@@ -215,13 +227,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
             hasVaultPin = hasPin,
             immersiveMode = immersive,
             swipeDownAction = swipeAction,
-            weather = WeatherSnapshot(
-                locationName = weatherName,
-                region = weatherRegion,
-                latitude = weatherLat,
-                longitude = weatherLon,
-                isLoading = true,
-            ),
+            weather = initialWeather,
             pomodoro = PomodoroState(
                 presetMinutes = presetMinutes,
                 totalSeconds = presetMinutes * 60,
@@ -298,6 +304,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { AuraWeatherRepository.fetchWeather(location) }
             result.onSuccess { snapshot ->
+                prefs.edit().putString("weather_cache_json", snapshot.toJsonString()).apply()
                 _uiState.update { it.copy(weather = snapshot) }
             }.onFailure { err ->
                 _uiState.update {

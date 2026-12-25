@@ -2,6 +2,7 @@ package com.example.aura.data
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -57,6 +58,79 @@ data class WeatherSnapshot(
 
     fun displayHighLow(useFahrenheit: Boolean): String =
         "H ${convertTemp(highC, useFahrenheit)}°  •  L ${convertTemp(lowC, useFahrenheit)}°"
+
+    fun toJsonString(): String {
+        val hourlyArr = JSONArray()
+        hourly.forEach { item ->
+            hourlyArr.put(
+                JSONObject()
+                    .put("h", item.hourLabel)
+                    .put("t", item.tempC)
+                    .put("c", item.weatherCode)
+                    .put("p", item.precipChance)
+            )
+        }
+        return JSONObject()
+            .put("name", locationName)
+            .put("region", region)
+            .put("lat", latitude)
+            .put("lon", longitude)
+            .put("tempC", tempC)
+            .put("feelsC", feelsLikeC)
+            .put("highC", highC)
+            .put("lowC", lowC)
+            .put("humidity", humidityPercent)
+            .put("wind", windKmh)
+            .put("code", weatherCode)
+            .put("isDay", isDay)
+            .put("updated", updatedAtLabel)
+            .put("hourly", hourlyArr)
+            .toString()
+    }
+
+    companion object {
+        fun fromJsonString(raw: String?): WeatherSnapshot? {
+            if (raw.isNullOrBlank()) return null
+            return runCatching {
+                val obj = JSONObject(raw)
+                val hourlyArr = obj.optJSONArray("hourly")
+                val hourlyList = buildList {
+                    if (hourlyArr != null) {
+                        for (i in 0 until hourlyArr.length()) {
+                            val hObj = hourlyArr.optJSONObject(i) ?: continue
+                            add(
+                                HourlyForecastItem(
+                                    hourLabel = hObj.optString("h", ""),
+                                    tempC = hObj.optInt("t", 0),
+                                    weatherCode = hObj.optInt("c", 0),
+                                    precipChance = hObj.optInt("p", 0),
+                                )
+                            )
+                        }
+                    }
+                }
+                WeatherSnapshot(
+                    locationName = obj.optString("name", "Jodhpur"),
+                    region = obj.optString("region", "Rajasthan, IN"),
+                    latitude = obj.optDouble("lat", 26.2389),
+                    longitude = obj.optDouble("lon", 73.0243),
+                    tempC = obj.optInt("tempC", 0),
+                    feelsLikeC = obj.optInt("feelsC", 0),
+                    highC = obj.optInt("highC", 0),
+                    lowC = obj.optInt("lowC", 0),
+                    humidityPercent = obj.optInt("humidity", 0),
+                    windKmh = obj.optInt("wind", 0),
+                    weatherCode = obj.optInt("code", 0),
+                    isDay = obj.optBoolean("isDay", true),
+                    hourly = hourlyList,
+                    updatedAtLabel = obj.optString("updated", ""),
+                    isLoaded = true,
+                    isLoading = false,
+                    errorMessage = null,
+                )
+            }.getOrNull()
+        }
+    }
 }
 
 fun convertTemp(tempC: Int, useFahrenheit: Boolean): Int =
