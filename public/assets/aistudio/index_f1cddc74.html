@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA Desk OS — Fallback Bootstrap</title>
+  <style>
+    body { margin:0; background:#070b14; color:#f8fafc; font-family:sans-serif; padding:24px; }
+    .btn { background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; border-radius:12px; padding:12px 18px; margin:6px; font-size:15px; }
+  </style>
+</head>
+<body>
+  <h2>AURA Desk OS (Waiting for aistudio-ui/dist build)</h2>
+  <p>Run GitHub Actions or copy <code>aistudio-ui/dist/*</code> into <code>assets/</code>. Use Failsafe Drawer below anytime:</p>
+  <button class="btn" onclick="window.AuraAndroidBridge && window.AuraAndroidBridge.showEmergencyDrawer()">Open Native App Drawer</button>
+  <button class="btn" onclick="window.AuraAndroidBridge && window.AuraAndroidBridge.openSystemSettings()">Android Settings</button>
+</body>
+</html>

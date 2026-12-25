@@ -1,0 +1,88 @@
+import { LauncherApp, MOCK_APPS, MOCK_SYSTEM_STATUS, SystemStatus } from './mockAndroidData';
+
+interface NativeBridge {
+  getInstalledAppsJson(): string;
+  launchApp(packageName: string, freeform: boolean): boolean;
+  getSystemStatusJson(): string;
+  openSystemSettings(): void;
+  openHomeSettings(): void;
+  showEmergencyDrawer(): void;
+  getWallpaperBlurUrl(): string;
+}
+
+declare global {
+  interface Window {
+    AuraAndroidBridge?: NativeBridge;
+  }
+}
+
+export function isNativeAndroid(): boolean {
+  return typeof window !== 'undefined' && typeof window.AuraAndroidBridge !== 'undefined';
+}
+
+export function getInstalledApps(): LauncherApp[] {
+  if (isNativeAndroid()) {
+    try {
+      const raw = window.AuraAndroidBridge!.getInstalledAppsJson();
+      const parsed = JSON.parse(raw) as LauncherApp[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {
+      // Fallback safely to mock list if parsing fails
+    }
+  }
+  return MOCK_APPS;
+}
+
+export function launchApp(packageName: string, freeform = false): string {
+  if (isNativeAndroid()) {
+    const ok = window.AuraAndroidBridge!.launchApp(packageName, freeform);
+    return ok ? `Launched ${packageName}` : `Could not launch ${packageName}`;
+  }
+  return `[Emulator] Launched ${packageName}${freeform ? ' (Nougat Freeform)' : ''}`;
+}
+
+export function getSystemStatus(): SystemStatus {
+  if (isNativeAndroid()) {
+    try {
+      const raw = window.AuraAndroidBridge!.getSystemStatusJson();
+      return JSON.parse(raw) as SystemStatus;
+    } catch {
+      return MOCK_SYSTEM_STATUS;
+    }
+  }
+  return MOCK_SYSTEM_STATUS;
+}
+
+export function openSystemSettings(): string {
+  if (isNativeAndroid()) {
+    window.AuraAndroidBridge!.openSystemSettings();
+    return 'Opening Android Settings';
+  }
+  return '[Emulator] Opened Android Settings';
+}
+
+export function openHomeSettings(): string {
+  if (isNativeAndroid()) {
+    window.AuraAndroidBridge!.openHomeSettings();
+    return 'Opening Default Home Picker';
+  }
+  return '[Emulator] Opened Default Home Picker';
+}
+
+export function showEmergencyDrawer(): void {
+  if (isNativeAndroid()) {
+    window.AuraAndroidBridge!.showEmergencyDrawer();
+  }
+}
+
+export function getWallpaperBlurUrl(): string | null {
+  if (isNativeAndroid()) {
+    try {
+      const url = window.AuraAndroidBridge!.getWallpaperBlurUrl();
+      return url || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AURA Desk OS",
+  "description": "Liquid-Glass tablet launcher for Lenovo TAB4 10 (TB-X304L) with live island, widget stack, and Spotlight search",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

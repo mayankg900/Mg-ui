@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">AURA Desk OS</string>
+    <string name="aura_subtitle">TB-X304L Liquid Desk</string>
+    <string name="aura_search_hint">Search…</string>
+    <string name="aura_notes_title">Notes</string>
+    <string name="aura_notes_placeholder">Write a note…</string>
+    <string name="aura_all_apps">Apps</string>
+    <string name="aura_control_center">Controls</string>
+    <string name="aura_failsafe_drawer">Failsafe</string>
+    <string name="aura_zen_mode">Zen</string>
+    <string name="aura_zen_exit">Exit</string>
+    <string name="aura_freeform_label">Freeform</string>
+    <string name="aura_adreno_mode">Adreno 308</string>
+    <string name="aura_flagship_mode">Flagship</string>
+    <string name="aura_theme_liquid_glass">Liquid Glass</string>
+    <string name="aura_theme_obsidian_fury">Obsidian Fury</string>
+    <string name="aura_theme_nothing_dot">Nothing Dot</string>
+    <string name="aura_theme_aurora_frost">Aurora Frost</string>
+    <string name="aura_settings_android">Android Settings</string>
+    <string name="aura_settings_home">Switch Default Home</string>
+    <string name="aura_evict_cache">Clear Icon Cache</string>
+    <string name="aura_cat_all">All</string>
+    <string name="aura_cat_study">Study</string>
+    <string name="aura_cat_media">Media</string>
+    <string name="aura_cat_tools">Tools</string>
+    <string name="aura_cat_system">System</string>
+    <string name="aura_pomodoro_title">Pomodoro Focus</string>
+    <string name="aura_cd_live_island">Toggle Live Island</string>
+    <string name="aura_cd_spotlight">Open Spotlight Search</string>
+    <string name="aura_cd_control_center">Open Control Center</string>
+    <string name="aura_cd_zen_mode">Toggle Zen Focus Mode</string>
+    <string name="aura_cd_play_pause">Play or pause media</string>
+    <string name="aura_cd_prev_track">Previous track</string>
+    <string name="aura_cd_next_track">Next track</string>
+    <string name="aura_cd_close">Close</string>
+</resources>

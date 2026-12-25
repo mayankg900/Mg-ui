@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer glass prism squircle outline -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:strokeColor="#B3E0F2FE"
+        android:strokeWidth="2.5"
+        android:pathData="M34,26 L74,26 C81.7,26 88,32.3 88,40 L88,68 C88,75.7 81.7,82 74,82 L34,82 C26.3,82 20,75.7 20,68 L20,40 C20,32.3 26.3,26 34,26 Z" />
+    <!-- Iconic AURA geometric A peak -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,36 L68,69 L60.5,69 L54,53 L47.5,69 L40,69 Z" />
+    <!-- Floating live island bar inside icon -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M45,30 L63,30 C64.7,30 66,31.3 66,33 C66,34.7 64.7,36 63,36 L45,36 C43.3,36 42,34.7 42,33 C42,31.3 43.3,30 45,30 Z" />
+    <!-- Luminous horizon dock bar -->
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M38,73 L70,73 C71.7,73 73,74.3 73,76 C73,77.7 71.7,79 70,79 L38,79 C36.3,79 35,77.7 35,76 C35,74.3 36.3,73 38,73 Z" />
+</vector>

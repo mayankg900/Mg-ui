@@ -1,0 +1,115 @@
+:root {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default: Liquid Glass Blue */
+  --bg-grad: radial-gradient(circle at 18% 20%, #1d4ed8 0%, #0f172a 48%, #040712 100%),
+             radial-gradient(circle at 82% 78%, rgba(56, 189, 248, 0.35) 0%, transparent 55%);
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.22);
+  --glass-bg: rgba(15, 23, 42, 0.56);
+  --glass-bg-strong: rgba(10, 16, 30, 0.76);
+  --glass-rim-top: rgba(255, 255, 255, 0.36);
+  --glass-rim-bottom: rgba(56, 189, 248, 0.16);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: rgba(226, 232, 240, 0.72);
+  --radius-card: 22px;
+  --radius-pill: 999px;
+}
+
+[data-theme='obsidian-fury'] {
+  --bg-grad: radial-gradient(circle at 22% 18%, #7f1d1d 0%, #14080a 48%, #050507 100%),
+             radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.28) 0%, transparent 52%);
+  --accent: #f97316;
+  --accent-soft: rgba(249, 115, 22, 0.24);
+  --glass-bg: rgba(20, 10, 14, 0.62);
+  --glass-bg-strong: rgba(14, 7, 10, 0.82);
+  --glass-rim-top: rgba(255, 220, 190, 0.34);
+  --glass-rim-bottom: rgba(249, 115, 22, 0.18);
+  --glass-border: rgba(255, 200, 170, 0.16);
+}
+
+[data-theme='nothing-dot'] {
+  --bg-grad: radial-gradient(circle at 50% 0%, #18181b 0%, #09090b 65%, #000000 100%);
+  --accent: #ef4444;
+  --accent-soft: rgba(239, 68, 68, 0.22);
+  --glass-bg: rgba(18, 18, 20, 0.86);
+  --glass-bg-strong: rgba(10, 10, 12, 0.94);
+  --glass-rim-top: rgba(255, 255, 255, 0.22);
+  --glass-rim-bottom: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='aurora-frost'] {
+  --bg-grad: radial-gradient(circle at 20% 25%, #0f766e 0%, #0b1622 50%, #040911 100%),
+             radial-gradient(circle at 82% 20%, rgba(52, 211, 153, 0.28) 0%, transparent 50%);
+  --accent: #34d399;
+  --accent-soft: rgba(52, 211, 153, 0.22);
+  --glass-bg: rgba(10, 26, 34, 0.58);
+  --glass-bg-strong: rgba(6, 18, 26, 0.78);
+  --glass-rim-top: rgba(220, 255, 245, 0.34);
+  --glass-rim-bottom: rgba(52, 211, 153, 0.18);
+  --glass-border: rgba(200, 255, 240, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  margin: 0;
+  overflow: hidden;
+}
+
+/* Core Flagship Glass Surface (Adreno 308 Safe by default) */
+.aura-glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 1px 1px 0 var(--glass-rim-top),
+    inset -1px -1px 0 var(--glass-rim-bottom),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+  border-radius: var(--radius-card);
+}
+
+.aura-glass-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 1px 1px 0 var(--glass-rim-top),
+    inset -1px -1px 0 var(--glass-rim-bottom),
+    0 18px 40px rgba(0, 0, 0, 0.48);
+  border-radius: var(--radius-card);
+}
+
+/* Live backdrop-filter ONLY when user explicitly chooses Flagship desktop/preview mode */
+[data-perf='flagship'] .aura-glass,
+[data-perf='flagship'] .aura-glass-strong {
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+}
+
+/* Adreno 308 60 FPS Mode: ZERO live backdrop-filter; relies on pre-baked wallpaper + specular rim */
+[data-perf='adreno308'] .aura-glass,
+[data-perf='adreno308'] .aura-glass-strong {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.aura-pill {
+  border-radius: var(--radius-pill);
+}
+
+.aura-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.aura-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}

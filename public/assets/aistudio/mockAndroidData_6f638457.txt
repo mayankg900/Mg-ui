@@ -1,0 +1,48 @@
+export interface LauncherApp {
+  label: string;
+  packageName: string;
+  category: 'Study' | 'Media' | 'Tools' | 'System';
+  accent: string;
+  glyph: string;
+  pinned?: boolean;
+  iconUrl?: string;
+}
+
+export interface SystemStatus {
+  batteryLevel: number;
+  isCharging: boolean;
+  wifiConnected: boolean;
+  wifiSsid: string;
+  ramUsedMb: number;
+  ramTotalMb: number;
+  androidVersion: string;
+  deviceModel: string;
+}
+
+export const MOCK_APPS: LauncherApp[] = [
+  { label: 'TigerBeats', packageName: 'com.mayank.tigerbeats', category: 'Media', accent: '#f97316', glyph: 'music', pinned: true },
+  { label: 'Chrome', packageName: 'com.android.chrome', category: 'Tools', accent: '#38bdf8', glyph: 'globe', pinned: true },
+  { label: 'YouTube', packageName: 'com.google.android.youtube', category: 'Media', accent: '#ef4444', glyph: 'play', pinned: true },
+  { label: 'Notes & PDF', packageName: 'com.mayank.notes', category: 'Study', accent: '#34d399', glyph: 'book', pinned: true },
+  { label: 'Files', packageName: 'com.android.documentsui', category: 'Tools', accent: '#eab308', glyph: 'folder', pinned: true },
+  { label: 'Termux', packageName: 'com.termux', category: 'Tools', accent: '#94a3b8', glyph: 'terminal', pinned: true },
+  { label: 'NCERT Physics', packageName: 'in.gov.ncert.epathshala', category: 'Study', accent: '#60a5fa', glyph: 'atom' },
+  { label: 'AnkiDroid', packageName: 'com.ichi2.anki', category: 'Study', accent: '#818cf8', glyph: 'layers' },
+  { label: 'VLC Player', packageName: 'org.videolan.vlc', category: 'Media', accent: '#fb923c', glyph: 'film' },
+  { label: 'Gallery', packageName: 'com.android.gallery3d', category: 'Media', accent: '#ec4899', glyph: 'image' },
+  { label: 'Calculator', packageName: 'com.android.calculator2', category: 'Tools', accent: '#14b8a6', glyph: 'calculator' },
+  { label: 'Play Store', packageName: 'com.android.vending', category: 'System', accent: '#22c55e', glyph: 'shopping-bag' },
+  { label: 'Settings', packageName: 'com.android.settings', category: 'System', accent: '#64748b', glyph: 'settings' },
+  { label: 'Clock', packageName: 'com.android.deskclock', category: 'System', accent: '#a855f7', glyph: 'clock' },
+];
+
+export const MOCK_SYSTEM_STATUS: SystemStatus = {
+  batteryLevel: 84,
+  isCharging: true,
+  wifiConnected: true,
+  wifiSsid: 'Jodhpur-5G',
+  ramUsedMb: 1180,
+  ramTotalMb: 2048,
+  androidVersion: '7.1.1 (API 25)',
+  deviceModel: 'Lenovo TB-X304L',
+};
