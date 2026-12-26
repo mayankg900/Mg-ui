@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -52,12 +53,15 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -529,6 +533,9 @@ fun ControlCenterSheet(
     onToggleImmersive: () -> Unit,
     onCycleSwipeDown: () -> Unit,
     onOpenVault: () -> Unit,
+    onVolumeChange: (Int) -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     onClearCache: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenWifiSettings: () -> Unit,
@@ -710,6 +717,37 @@ fun ControlCenterSheet(
                 ToggleTile(Icons.Rounded.Lock, "Vault", state.hiddenPackages.isNotEmpty(), palette.warning, onOpenVault, Modifier.weight(0.9f).testTag("cc_vault_button"))
             }
 
+            // Real Android Media Volume slider
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Rounded.VolumeUp, contentDescription = "Media volume", tint = palette.accent, modifier = Modifier.size(18.dp))
+                Slider(
+                    value = state.mediaVolumePercent / 100f,
+                    onValueChange = { onVolumeChange((it * 100f).toInt()) },
+                    colors = SliderDefaults.colors(
+                        thumbColor = palette.accent,
+                        activeTrackColor = palette.accent,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                    ),
+                    modifier = Modifier.testTag("cc_volume_slider").weight(1f),
+                )
+                Text(
+                    text = "${state.mediaVolumePercent}%",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = palette.textSecondary,
+                )
+            }
+
             // System shortcuts & Zero-Brick Failsafe
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -719,6 +757,15 @@ fun ControlCenterSheet(
                 QuickActionPill("Settings", Icons.Rounded.Settings, onOpenSettings, Modifier.weight(1f))
                 QuickActionPill("Home", Icons.Rounded.Home, onOpenHomeSettings, Modifier.weight(1f))
                 QuickActionPill("Failsafe", Icons.Rounded.Security, onOpenFailsafe, Modifier.weight(1f))
+            }
+
+            // Local SAF Backup / Restore (zero storage permissions)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuickActionPill("Backup", Icons.Rounded.Upload, onExportBackup, Modifier.weight(1f).testTag("cc_backup_button"))
+                QuickActionPill("Restore", Icons.Rounded.Download, onImportBackup, Modifier.weight(1f).testTag("cc_restore_button"))
             }
         }
     }

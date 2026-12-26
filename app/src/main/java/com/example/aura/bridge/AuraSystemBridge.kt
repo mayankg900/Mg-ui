@@ -273,6 +273,45 @@ class AuraSystemBridge(private val context: Context) {
         }
     }
 
+    fun dispatchMediaKey(keyCode: Int): Boolean {
+        return try {
+            val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                ?: return false
+            val down = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, keyCode)
+            val up = android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, keyCode)
+            am.dispatchMediaKeyEvent(down)
+            am.dispatchMediaKeyEvent(up)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun getMediaVolumePercent(): Int {
+        return try {
+            val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                ?: return 50
+            val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+            ((cur * 100f) / max).toInt().coerceIn(0, 100)
+        } catch (_: Exception) {
+            50
+        }
+    }
+
+    fun setMediaVolumePercent(percent: Int): Int {
+        return try {
+            val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                ?: return percent
+            val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val target = ((percent.coerceIn(0, 100) / 100f) * max).toInt().coerceIn(0, max)
+            am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0)
+            ((target * 100f) / max).toInt().coerceIn(0, 100)
+        } catch (_: Exception) {
+            percent.coerceIn(0, 100)
+        }
+    }
+
     private fun startSettings(action: String): Boolean {
         return try {
             val i = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

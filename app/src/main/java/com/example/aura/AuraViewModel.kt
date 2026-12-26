@@ -108,6 +108,7 @@ data class AuraUiState(
     val vaultUnlocked: Boolean = false,
     val immersiveMode: Boolean = false,
     val swipeDownAction: SwipeDownAction = SwipeDownAction.SPOTLIGHT,
+    val mediaVolumePercent: Int = 50,
     val statusToast: String? = null,
     val toastActionLabel: String? = null,
     val activePackage: String = "com.mayank.tigerbeats",
@@ -227,6 +228,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
             hasVaultPin = hasPin,
             immersiveMode = immersive,
             swipeDownAction = swipeAction,
+            mediaVolumePercent = bridge.getMediaVolumePercent(),
             weather = initialWeather,
             pomodoro = PomodoroState(
                 presetMinutes = presetMinutes,
@@ -722,6 +724,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun togglePlayPause() {
         val next = !_uiState.value.isPlaying
+        bridge.dispatchMediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         _uiState.update { it.copy(isPlaying = next) }
         syncMediaLoop(next)
     }
@@ -731,6 +734,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun nextTrack() {
+        bridge.dispatchMediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)
         _uiState.update {
             it.copy(
                 trackIndex = (it.trackIndex + 1) % MOCK_TRACKS.size,
@@ -742,6 +746,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun prevTrack() {
+        bridge.dispatchMediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         _uiState.update {
             it.copy(
                 trackIndex = (it.trackIndex - 1 + MOCK_TRACKS.size) % MOCK_TRACKS.size,
@@ -750,6 +755,149 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         syncMediaLoop(true)
+    }
+
+    fun setMediaVolume(percent: Int) {
+        val applied = bridge.setMediaVolumePercent(percent)
+        _uiState.update { it.copy(mediaVolumePercent = applied) }
+    }
+
+    fun exportBackupJson(): String {
+        val st = _uiState.value
+        val tasksArr = JSONArray().apply {
+            st.focusTasks.forEach { t ->
+                put(JSONObject().put("id", t.id).put("title", t.title).put("done", t.done))
+            }
+        }
+        val sprintObj = JSONObject().apply {
+            st.sprintHistoryByDay.forEach { (k, v) -> put(k, v) }
+        }
+        val pinsArr = JSONArray().apply { st.pinnedPackages.forEach { put(it) } }
+        val hiddenArr = JSONArray().apply { st.hiddenPackages.forEach { put(it) } }
+        return JSONObject()
+            .put("aura_backup_version", 1)
+            .put("theme_id", st.themeId.id)
+            .put("perf_mode", st.perfMode.id)
+            .put("clock_style", st.clockStyle.id)
+            .put("freeform", st.freeformEnabled)
+            .put("use_24h", st.use24HourClock)
+            .put("immersive_mode", st.immersiveMode)
+            .put("swipe_down_action", st.swipeDownAction.id)
+            .put("daily_goal_sprints", st.dailyGoalSprints)
+            .put("use_fahrenheit", st.useFahrenheit)
+            .put("quick_note", st.quickNote)
+            .put("weather_city", st.weather.locationName)
+            .put("weather_region", st.weather.region)
+            .put("weather_lat", st.weather.latitude)
+            .put("weather_lon", st.weather.longitude)
+            .put("focus_tasks", tasksArr)
+            .put("sprint_history", sprintObj)
+            .put("pinned_packages", pinsArr)
+            .put("hidden_packages", hiddenArr)
+            .toString(2)
+    }
+
+    fun importBackupJson(raw: String): Result<String> = runCatching {
+        val obj = JSONObject(raw)
+        if (!obj.has("aura_backup_version")) error("Invalid backup file")
+        val theme = AuraThemeId.entries.firstOrNull { it.id == obj.optString("theme_id") } ?: _uiState.value.themeId
+        val perf = AuraPerfMode.entries.firstOrNull { it.id == obj.optString("perf_mode") } ?: _uiState.value.perfMode
+        val clock = ClockWidgetStyle.entries.firstOrNull { it.id == obj.optString("clock_style") } ?: _uiState.value.clockStyle
+        val swipe = SwipeDownAction.entries.firstOrNull { it.id == obj.optString("swipe_down_action") } ?: _uiState.value.swipeDownAction
+        val freeform = obj.optBoolean("freeform", _uiState.value.freeformEnabled)
+        val use24h = obj.optBoolean("use_24h", _uiState.value.use24HourClock)
+        val immersive = obj.optBoolean("immersive_mode", _uiState.value.immersiveMode)
+        val goal = obj.optInt("daily_goal_sprints", _uiState.value.dailyGoalSprints).coerceIn(1, 16)
+        val useF = obj.optBoolean("use_fahrenheit", _uiState.value.useFahrenheit)
+        val note = obj.optString("quick_note", "")
+
+        val tasksArr = obj.optJSONArray("focus_tasks")
+        val tasks = buildList {
+            if (tasksArr != null) {
+                for (i in 0 until tasksArr.length()) {
+                    val tObj = tasksArr.optJSONObject(i) ?: continue
+                    val id = tObj.optString("id").ifBlank { UUID.randomUUID().toString() }
+                    val title = tObj.optString("title").ifBlank { continue }
+                    add(FocusTask(id = id, title = title, done = tObj.optBoolean("done", false)))
+                }
+            }
+        }
+        val historyObj = obj.optJSONObject("sprint_history")
+        val history = buildMap {
+            if (historyObj != null) {
+                val keys = historyObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = historyObj.optInt(k, 0)
+                    if (v > 0) put(k, v)
+                }
+            }
+        }
+        val pinsArr = obj.optJSONArray("pinned_packages")
+        val pins = buildList {
+            if (pinsArr != null) {
+                for (i in 0 until pinsArr.length()) {
+                    val p = pinsArr.optString(i)
+                    if (p.isNotBlank()) add(p)
+                }
+            }
+        }
+        val hiddenArr = obj.optJSONArray("hidden_packages")
+        val hidden = buildSet {
+            if (hiddenArr != null) {
+                for (i in 0 until hiddenArr.length()) {
+                    val p = hiddenArr.optString(i)
+                    if (p.isNotBlank()) add(p)
+                }
+            }
+        }
+        val city = obj.optString("weather_city", _uiState.value.weather.locationName)
+        val region = obj.optString("weather_region", _uiState.value.weather.region)
+        val lat = obj.optDouble("weather_lat", _uiState.value.weather.latitude)
+        val lon = obj.optDouble("weather_lon", _uiState.value.weather.longitude)
+
+        prefs.edit()
+            .putString("theme_id", theme.id)
+            .putString("perf_mode", perf.id)
+            .putString("clock_style", clock.id)
+            .putBoolean("freeform", freeform)
+            .putBoolean("use_24h", use24h)
+            .putBoolean("immersive_mode", immersive)
+            .putString("swipe_down_action", swipe.id)
+            .putInt("daily_goal_sprints", goal)
+            .putBoolean("use_fahrenheit", useF)
+            .putString("quick_note", note)
+            .putString("weather_city", city)
+            .putString("weather_region", region)
+            .putString("weather_lat", lat.toString())
+            .putString("weather_lon", lon.toString())
+            .putString("pinned_packages", pins.joinToString(","))
+            .putString("hidden_packages", hidden.joinToString(","))
+            .apply()
+        persistFocusTasks(tasks)
+        persistSprintHistory(pruneSprintHistory(history))
+
+        _uiState.update { st ->
+            st.copy(
+                themeId = theme,
+                perfMode = perf,
+                clockStyle = clock,
+                freeformEnabled = freeform,
+                use24HourClock = use24h,
+                immersiveMode = immersive,
+                swipeDownAction = swipe,
+                dailyGoalSprints = goal,
+                useFahrenheit = useF,
+                quickNote = note,
+                focusTasks = tasks,
+                sprintHistoryByDay = pruneSprintHistory(history),
+                pinnedPackages = pins.ifEmpty { st.pinnedPackages },
+                hiddenPackages = hidden,
+                weather = st.weather.copy(locationName = city, region = region, latitude = lat, longitude = lon),
+            )
+        }
+        refreshWeather(silent = true)
+        "Backup restored"
     }
 
     fun setPomodoroPreset(minutes: Int) {
@@ -1149,9 +1297,11 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setControlCenterOpen(open: Boolean) {
+        val currentVol = if (open) bridge.getMediaVolumePercent() else _uiState.value.mediaVolumePercent
         _uiState.update {
             it.copy(
                 controlCenterOpen = open,
+                mediaVolumePercent = currentVol,
                 spotlightOpen = if (open) false else it.spotlightOpen,
                 allAppsOpen = if (open) false else it.allAppsOpen,
                 weatherSheetOpen = if (open) false else it.weatherSheetOpen,

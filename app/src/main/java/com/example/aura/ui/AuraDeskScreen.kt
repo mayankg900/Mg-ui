@@ -58,6 +58,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Velocity
@@ -68,8 +69,10 @@ import com.example.aura.AuraViewModel
 import com.example.aura.bridge.AvailableAppWidget
 import com.example.ui.theme.AuraDeskTheme
 import com.example.ui.theme.LocalAuraPalette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -83,10 +86,63 @@ private data class PendingWidgetRequest(
 @Composable
 fun AuraDeskScreen(viewModel: AuraViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val totalPages = 2 + state.widgetPageCount
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { totalPages })
+
+    var pendingScrollPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(totalPages, pendingScrollPage) {
+        val target = pendingScrollPage ?: return@LaunchedEffect
+        if (target in 0 until totalPages) {
+            pagerState.animateScrollToPage(target)
+            pendingScrollPage = null
+        }
+    }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = viewModel.exportBackupJson()
+                    val stream = context.contentResolver.openOutputStream(uri)
+                        ?: error("Cannot open destination")
+                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(json) }
+                }
+            }
+            if (result.isSuccess) {
+                viewModel.showToast("Backup saved")
+            } else {
+                viewModel.showToast("Backup failed")
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val rawResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    val stream = context.contentResolver.openInputStream(uri)
+                        ?: error("Cannot open file")
+                    stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+            }
+            rawResult.onSuccess { raw ->
+                viewModel.importBackupJson(raw)
+                    .onSuccess { msg -> viewModel.showToast(msg) }
+                    .onFailure { err -> viewModel.showToast(err.message ?: "Invalid backup") }
+            }.onFailure {
+                viewModel.showToast("Restore failed")
+            }
+        }
+    }
 
     var pendingWidget by remember { mutableStateOf<PendingWidgetRequest?>(null) }
 
@@ -98,7 +154,7 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
         if (req != null) {
             if (result.resultCode == Activity.RESULT_OK) {
                 val placedPage = viewModel.commitPlacedWidget(req.appWidgetId, req.provider, req.targetPage)
-                scope.launch { pagerState.animateScrollToPage((2 + placedPage).coerceIn(0, 2 + state.widgetPageCount)) }
+                pendingScrollPage = 2 + placedPage
             } else {
                 viewModel.widgetController.deleteWidgetId(req.appWidgetId)
             }
@@ -115,12 +171,12 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
                 runCatching { configureWidgetLauncher.launch(configIntent) }.onFailure {
                     pendingWidget = null
                     val placedPage = viewModel.commitPlacedWidget(req.appWidgetId, req.provider, req.targetPage)
-                    scope.launch { pagerState.animateScrollToPage((2 + placedPage).coerceIn(0, 2 + state.widgetPageCount)) }
+                    pendingScrollPage = 2 + placedPage
                 }
             } else {
                 pendingWidget = null
                 val placedPage = viewModel.commitPlacedWidget(req.appWidgetId, req.provider, req.targetPage)
-                scope.launch { pagerState.animateScrollToPage((2 + placedPage).coerceIn(0, 2 + state.widgetPageCount)) }
+                pendingScrollPage = 2 + placedPage
             }
         } else {
             pendingWidget = null
@@ -155,11 +211,11 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
             runCatching { configureWidgetLauncher.launch(configIntent) }.onFailure {
                 pendingWidget = null
                 val placedPage = viewModel.commitPlacedWidget(appWidgetId, widget.provider, targetPage)
-                scope.launch { pagerState.animateScrollToPage((2 + placedPage).coerceIn(0, 2 + state.widgetPageCount)) }
+                pendingScrollPage = 2 + placedPage
             }
         } else {
             val placedPage = viewModel.commitPlacedWidget(appWidgetId, widget.provider, targetPage)
-            scope.launch { pagerState.animateScrollToPage((2 + placedPage).coerceIn(0, 2 + state.widgetPageCount)) }
+            pendingScrollPage = 2 + placedPage
         }
     }
 
@@ -171,9 +227,10 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
 
     AuraDeskTheme(themeId = state.themeId, perfMode = state.perfMode) {
         val palette = LocalAuraPalette.current
-        val pinnedApps = remember(state.apps, state.pinnedPackages) {
-            val ordered = state.pinnedPackages.mapNotNull { pkg -> state.apps.firstOrNull { it.packageName == pkg } }
-            ordered.ifEmpty { state.apps.filter { it.pinned }.ifEmpty { state.apps.take(6) } }
+        val pinnedApps = remember(state.apps, state.pinnedPackages, state.hiddenPackages) {
+            val visibleApps = state.apps.filterNot { it.packageName in state.hiddenPackages }
+            val ordered = state.pinnedPackages.mapNotNull { pkg -> visibleApps.firstOrNull { it.packageName == pkg } }
+            ordered.ifEmpty { visibleApps.filter { it.pinned }.ifEmpty { visibleApps.take(6) } }
         }
 
         // Swipe-up (App Drawer) & Swipe-down (configurable Search/Controls/Off) overscroll detector
@@ -365,18 +422,16 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
                                                 onAddWidget = { viewModel.openWidgetPicker(wPageIdx) },
                                                 onAddPage = {
                                                     val nextIdx = viewModel.addWidgetPage()
-                                                    scope.launch {
-                                                        pagerState.animateScrollToPage((2 + nextIdx).coerceAtMost(2 + state.widgetPageCount))
-                                                    }
+                                                    pendingScrollPage = 2 + nextIdx
                                                 },
                                                 onRemoveEmptyPage = {
                                                     viewModel.removeEmptyWidgetPage(wPageIdx)
-                                                    scope.launch { pagerState.animateScrollToPage((page - 1).coerceAtLeast(2)) }
+                                                    pendingScrollPage = (page - 1).coerceAtLeast(2)
                                                 },
                                                 onToggleEditMode = viewModel::toggleWidgetEditMode,
                                                 onMoveWidget = { id, delta ->
                                                     val dest = viewModel.moveWidgetToPage(id, delta)
-                                                    scope.launch { pagerState.animateScrollToPage((2 + dest).coerceAtMost(2 + state.widgetPageCount)) }
+                                                    pendingScrollPage = 2 + dest
                                                 },
                                                 onToggleWidth = viewModel::toggleWidgetWidth,
                                                 onCycleHeight = viewModel::cycleWidgetHeight,
@@ -505,7 +560,7 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
                     onAddWidgetPage = {
                         val nextIdx = viewModel.addWidgetPage()
                         viewModel.setWidgetGalleryOpen(false)
-                        scope.launch { pagerState.animateScrollToPage((2 + nextIdx).coerceAtMost(2 + state.widgetPageCount)) }
+                        pendingScrollPage = 2 + nextIdx
                     },
                     onDismiss = { viewModel.setWidgetGalleryOpen(false) },
                 )
@@ -570,6 +625,9 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
                     onToggleImmersive = viewModel::toggleImmersiveMode,
                     onCycleSwipeDown = viewModel::cycleSwipeDownAction,
                     onOpenVault = viewModel::openVault,
+                    onVolumeChange = viewModel::setMediaVolume,
+                    onExportBackup = { exportBackupLauncher.launch("aura_desk_backup.json") },
+                    onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
                     onClearCache = viewModel::clearIconCache,
                     onOpenSettings = viewModel::openAndroidSettings,
                     onOpenWifiSettings = viewModel::openWifiSettings,
@@ -630,8 +688,11 @@ fun AuraDeskScreen(viewModel: AuraViewModel) {
                 enter = fadeIn(tween(140)),
                 exit = fadeOut(tween(120)),
             ) {
+                val visibleFailsafeApps = remember(state.apps, state.hiddenPackages) {
+                    state.apps.filterNot { it.packageName in state.hiddenPackages }
+                }
                 FailsafeDrawerSheet(
-                    apps = state.apps,
+                    apps = visibleFailsafeApps,
                     onLaunchApp = { viewModel.launchApp(it, forceFreeform = false) },
                     onOpenSettings = viewModel::openAndroidSettings,
                     onOpenHomeSettings = viewModel::openHomeSettings,

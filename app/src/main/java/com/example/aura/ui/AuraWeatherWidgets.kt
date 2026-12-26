@@ -119,13 +119,14 @@ fun AuraWeatherHeroCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (weather.isLoaded && weather.updatedAtLabel.isNotEmpty()) {
+                        val staleSuffix = if (weather.errorMessage != null) " • Cached" else ""
                         Text(
-                            text = "• ${weather.updatedAtLabel}",
+                            text = "• ${weather.updatedAtLabel}$staleSuffix",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 9.5.sp,
                             ),
-                            color = palette.textTertiary,
+                            color = if (weather.errorMessage != null) palette.warning else palette.textTertiary,
                         )
                     }
                 }
@@ -425,7 +426,12 @@ fun AuraWeatherDetailSheet(
                         Text(weather.displayHighLow(useFahrenheit), style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily), color = palette.textPrimary)
                         Text("Feels ${weather.displayFeelsLike(useFahrenheit)}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         if (weather.updatedAtLabel.isNotEmpty()) {
-                            Text("${weather.updatedAtLabel} • Open-Meteo", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = palette.textTertiary)
+                            val staleTag = if (weather.errorMessage != null) " • Cached" else " • Open-Meteo"
+                            Text(
+                                text = "${weather.updatedAtLabel}$staleTag",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = if (weather.errorMessage != null) palette.warning else palette.textTertiary,
+                            )
                         }
                     }
                 }
