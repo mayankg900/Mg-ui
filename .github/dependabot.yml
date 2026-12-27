@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      # Keep AGP, Kotlin, and Compose BOM aligned manually to prevent toolchain drift
+      - dependency-name: "com.android.application"
+      - dependency-name: "org.jetbrains.kotlin.*"
+      - dependency-name: "androidx.compose:compose-bom"
