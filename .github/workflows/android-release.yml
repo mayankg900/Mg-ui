@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify release signing secrets
         env:
@@ -40,13 +40,13 @@ jobs:
           fi
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Ensure Android SDK Platform 37 and licenses
         run: |
@@ -54,7 +54,7 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-37" || echo "::warning::sdkmanager could not pre-install platforms;android-37; Gradle will attempt automatic download."
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Decode upload keystore
         env:
@@ -76,7 +76,7 @@ jobs:
           ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
 
       - name: Upload Release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aura-desk-os-release
           path: |
